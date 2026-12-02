@@ -168,6 +168,18 @@
     .aei-cta-long{display:none}
     .aei-cta-short{display:inline}
   }
+  /* Acceso de alumnas en celular y tableta: franja sobre el encabezado (el «Ingresar» del nav solo cabe en computador) */
+  .aei-alumna-bar{display:none}
+  @media (max-width:1023.98px){
+    .aei-alumna-bar{display:flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 16px;background:#2A1622;color:rgba(255,248,251,.82);font-family:'Montserrat',sans-serif;font-size:12.5px;font-weight:500;letter-spacing:.01em;line-height:1;text-decoration:none;white-space:nowrap}
+    .aei-alumna-bar strong{color:#fff;font-weight:600;text-decoration:underline;text-decoration-color:rgba(255,255,255,.45);text-underline-offset:3px}
+    .aei-alumna-bar svg{width:14px;height:14px;flex:none;color:#fff}
+    .aei-alumna-bar:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+    html{scroll-padding-top:126px}
+    #top > section:first-child{padding-top:calc(5rem + 38px)}
+  }
+  @media (min-width:640px) and (max-width:1023.98px){ #top > section:first-child{padding-top:calc(7rem + 38px)} }
+  @media (max-width:339.98px){ .aei-alumna-bar{font-size:11.5px;padding:0 12px} }
 
   /* Productos y servicios: tarjetas que llevan a las landings de cada producto */
   .aei-prod-sec{padding-bottom:80px}
@@ -285,6 +297,7 @@
 
 <!-- ===== NAV ===== -->
 <header id="nav" class="fixed inset-x-0 top-0 z-50 transition-all duration-300 border-b border-transparent">
+  <a href="https://almaeimagen.com/courses/alma-e-imagen-the-academy/" class="aei-alumna-bar">¿Ya eres alumna? <strong>Inicia sesión</strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15"/><path d="M13 5.5l6.5 6.5-6.5 6.5"/></svg></a>
   <nav class="container-x flex h-[68px] items-center justify-between">
     <a href="#top" class="aei-logo" aria-label="Alma e Imagen · The Academy, ir al inicio">
       <img src="https://cdn.jsdelivr.net/gh/DEIV0510/almaeimagen@d55d79a6f9ce98e7b9734b579bb9d344963c9d4b/assets/marca/logo-rosa.webp" width="395" height="180" alt="Alma e Imagen · The Academy · by Leidy Sepúlveda" fetchpriority="high" />
