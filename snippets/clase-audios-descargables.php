@@ -8,7 +8,12 @@
  * Reproductor de MP3: la clase trae <div class="aei-mp3" data-titulo="..."><audio controls src="..."></audio></div>.
  * Sin JavaScript se ve el reproductor del navegador; con JavaScript se cambia por uno de la marca
  * (reproducir/pausa, barra, ±15 s, velocidad y descarga). Solo suena un audio a la vez.
+ * Con data-dur="segundos" en .aei-mp3 el audio no se descarga hasta que le dan play y la duración
+ * sale de ese dato (clase del reto de gratitud: 22 audios). <p class="aei-semana"> titula cada semana.
  * Los eventos se escuchan en fase de captura: el diseño de clase corta la propagación de los clics.
+ *
+ * Apps de la academia (colorimetría, composición corporal): <div class="aei-apps"> con
+ * <a class="aei-app"> → .aei-app-ico (img), .aei-app-txt (.aei-app-tipo, .aei-app-nombre, .aei-app-desc), .aei-app-btn.
  */
 add_action( 'wp_footer', function () {
 	if ( ! is_singular( 'lesson' ) ) {
@@ -27,6 +32,28 @@ add_action( 'wp_footer', function () {
 	  .aei-rec-nombre{flex:1;min-width:0;font-family:'Montserrat',sans-serif;font-size:14px;font-weight:600;line-height:1.35}
 	  .aei-rec-btn{flex:none;font-family:'Montserrat',sans-serif;font-size:13px;font-weight:600;color:#D6207E}
 	  .aei-contenido-clase .aei-pendiente{margin:0 0 18px;padding:12px 14px;border-left:3px solid #E7A3C4;background:#FFF6FA;border-radius:0 12px 12px 0;font-size:14px;line-height:1.55;color:#5C4150}
+	  /* Apps de la academia: tarjeta con el ícono de la app, como en la tienda del celular */
+	  .aei-contenido-clase .aei-apps{display:grid;gap:12px;margin:0 0 22px}
+	  .aei-app{display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:16px;padding:16px 18px;border-radius:18px;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#F2A9CB,#E7D3F3 55%,#F7CFE2) border-box;border:1px solid transparent;box-shadow:0 18px 40px -30px rgba(126,18,90,.5);text-decoration:none !important;color:#2A1622;transition:transform .2s,box-shadow .2s}
+	  .aei-app:hover{transform:translateY(-2px);box-shadow:0 26px 50px -28px rgba(126,18,90,.55)}
+	  .aei-app:focus-visible{outline:2px solid #D6207E;outline-offset:3px}
+	  .aei-app-ico{display:block;width:68px;height:68px;border-radius:17px;overflow:hidden;background:#FFF6FA;box-shadow:0 10px 20px -10px rgba(126,18,90,.55),inset 0 0 0 1px rgba(42,22,34,.06)}
+	  .aei-app-ico img{display:block;width:100%;height:100%;margin:0;object-fit:cover;border-radius:0}
+	  .aei-app-txt{display:flex;flex-direction:column;gap:4px;min-width:0}
+	  .aei-app-tipo{font-family:'Montserrat',sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#AE1565}
+	  .aei-app-nombre{font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:600;line-height:1.15;color:#2A1622}
+	  .aei-app-desc{font-family:'Montserrat',sans-serif;font-size:13px;line-height:1.5;color:#6B5562}
+	  .aei-app-btn{display:inline-flex;align-items:center;justify-content:center;min-width:84px;height:36px;padding:0 18px;border-radius:999px;background:#FCE7F1;color:#AE1565;font-family:'Montserrat',sans-serif;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;transition:background-color .2s,color .2s}
+	  .aei-app:hover .aei-app-btn{background:#D6207E;color:#fff}
+	  @media (max-width:560px){
+	    .aei-app{grid-template-columns:auto 1fr;row-gap:12px;column-gap:14px;padding:14px}
+	    .aei-app-ico{width:58px;height:58px;border-radius:14px}
+	    .aei-app-btn{grid-column:2;justify-self:start}
+	  }
+	  @media (prefers-reduced-motion:reduce){ .aei-app,.aei-app-btn{transition:none} .aei-app:hover{transform:none} }
+	  /* Reto de gratitud: los audios van agrupados por semana */
+	  .aei-contenido-clase .aei-semana{margin:18px 0 8px;font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;line-height:1.2;color:#2A1622}
+	  .aei-contenido-clase .aei-semana:first-child{margin-top:4px}
 	  .aei-audios{display:grid;gap:10px}
 	  .aei-mp3 audio{display:block;width:100%}
 	  .aei-mp3.is-listo audio{display:none}
@@ -70,8 +97,9 @@ add_action( 'wp_footer', function () {
 	  function pintar(box){
 	    var a=box.querySelector('audio'), ui=box.querySelector('.aei-mp3-ui'); if(!a||!ui){ return; }
 	    var d=a.duration, t=a.currentTime, barra=ui.querySelector('.aei-mp3-barra');
+	    var dv=isFinite(d)&&d>0?d:parseFloat(box.getAttribute('data-dur'));
 	    ui.querySelector('.aei-mp3-act').textContent=hora(t);
-	    ui.querySelector('.aei-mp3-dur').textContent=isFinite(d)&&d>0?hora(d):'--:--';
+	    ui.querySelector('.aei-mp3-dur').textContent=isFinite(dv)&&dv>0?hora(dv):'--:--';
 	    if(!box.arrastrando){ var p=isFinite(d)&&d>0?t/d*100:0; barra.value=Math.round(p*10); barra.style.setProperty('--p',p+'%'); barra.setAttribute('aria-valuetext',hora(t)+' de '+(isFinite(d)?hora(d):'')); }
 	    var btn=ui.querySelector('.aei-mp3-play'), sonando=!a.paused&&!a.ended;
 	    btn.innerHTML=sonando?PAUSA:PLAY; btn.setAttribute('aria-label',sonando?'Pausar':'Reproducir');
@@ -81,7 +109,8 @@ add_action( 'wp_footer', function () {
 	    if(box.querySelector('.aei-mp3-ui')){ return; }
 	    var a=box.querySelector('audio'); if(!a){ return; }
 	    var src=a.getAttribute('src')||(a.querySelector('source')||{}).src||'';
-	    a.removeAttribute('controls'); a.preload='metadata';
+	    // Con data-dur (segundos) el audio no se descarga hasta que le dan play: sirve para clases con muchos audios
+	    a.removeAttribute('controls'); a.preload=box.hasAttribute('data-dur')?'none':'metadata';
 	    var ui=document.createElement('div'); ui.className='aei-mp3-ui';
 	    ui.innerHTML='<button type="button" class="aei-mp3-play" aria-label="Reproducir">'+PLAY+'</button>'
 	      +'<div class="aei-mp3-cuerpo"><p class="aei-mp3-titulo"></p>'
@@ -112,11 +141,17 @@ add_action( 'wp_footer', function () {
 	    var box=caja(e.target), a=box&&box.querySelector('audio'); if(!a){ return; }
 	    var p=e.target.value/10; e.target.style.setProperty('--p',p+'%');
 	    if(isFinite(a.duration)&&a.duration>0){ a.currentTime=a.duration*p/100; }
+	    else { box.pendiente=p; if(a.preload==='none'){ a.preload='metadata'; a.load(); } }
 	  },true);
 	  document.addEventListener('pointerdown',function(e){ if(e.target.classList&&e.target.classList.contains('aei-mp3-barra')){ var b=caja(e.target); if(b){ b.arrastrando=true; } } },true);
 	  document.addEventListener('pointerup',function(){ var l=document.querySelectorAll('.aei-mp3'); for(var i=0;i<l.length;i++){ if(l[i].arrastrando){ l[i].arrastrando=false; pintar(l[i]); } } },true);
 	  ['timeupdate','loadedmetadata','durationchange','play','pause','ended'].forEach(function(ev){
-	    document.addEventListener(ev,function(e){ var box=caja(e.target); if(box){ pintar(box); } },true);
+	    document.addEventListener(ev,function(e){
+	      var box=caja(e.target); if(!box){ return; }
+	      var a=box.querySelector('audio');
+	      if(box.pendiente!=null&&a&&isFinite(a.duration)&&a.duration>0){ a.currentTime=a.duration*box.pendiente/100; box.pendiente=null; }
+	      pintar(box);
+	    },true);
 	  });
 	  if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',todos); } else { todos(); }
 	  setTimeout(todos,1500);
