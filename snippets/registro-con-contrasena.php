@@ -50,8 +50,11 @@ add_action( 'login_form_register', function () {
 	} );
 } );
 
-// Después del registro, directo al curso
+// Después del registro: a donde pidió el enlace (p. ej. /inscribirme/ → carrito) o, si no, al curso
 add_filter( 'registration_redirect', function ( $to ) {
+	if ( $to && wp_validate_redirect( $to, '' ) ) {
+		return $to;
+	}
 	$curso = get_permalink( 58 );
 	return $curso ? $curso : home_url( '/courses/alma-e-imagen-the-academy/' );
 } );
