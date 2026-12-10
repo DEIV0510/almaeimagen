@@ -14,9 +14,9 @@ if ( ! defined( 'AEI_MENTORIA' ) ) {
 }
 
 if ( ! function_exists( 'aei_mentoria_visible' ) ) {
-	// false = solo la ve la administradora (pruebas). true = la ve todo el mundo.
+	// true = la ve todo el mundo (publicada el 10-dic). false = solo la administradora.
 	function aei_mentoria_visible() {
-		$publica = false;
+		$publica = true;
 		return $publica || current_user_can( 'manage_options' );
 	}
 }

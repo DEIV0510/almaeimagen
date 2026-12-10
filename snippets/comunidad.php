@@ -17,9 +17,9 @@ if ( ! function_exists( 'aei_com_admin' ) ) {
 		return $uid && user_can( $uid, 'manage_options' );
 	}
 
-	// false = solo la administradora (pruebas). true = alumnas inscritas.
+	// true = alumnas inscritas (abierta el 10-dic). false = solo la administradora.
 	function aei_com_abierta() {
-		$abierta = false;
+		$abierta = true;
 		return $abierta;
 	}
 
