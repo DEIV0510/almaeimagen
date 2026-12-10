@@ -119,7 +119,7 @@
   /* Logo oficial (imagen) en el encabezado y el pie */
   .aei-logo{display:block;flex:none;line-height:0}
   .aei-logo img{display:block;height:66px;width:auto}
-  @media (min-width:640px){ #nav nav{height:78px} }
+  @media (min-width:640px){ #nav nav:not(.aei-menu-panel){height:78px} }
   .aei-logo-pie{display:block;height:96px;width:auto;margin:0 auto}
   @media (max-width:639.98px){ .aei-logo img{height:54px} }
   @media (max-width:339.98px){ .aei-logo img{height:46px} }
@@ -145,7 +145,7 @@
   .aei-menu-panel a.is-main .aei-menu-ico{background:#D6207E;color:#fff}
   .aei-menu-go{flex:none;width:16px;height:16px;margin-left:auto;color:#E7A3C4}
   @media (min-width:640px){ .aei-menu-panel{left:auto;right:max(2rem,calc((100% - 72rem)/2 + 2rem));width:440px} }
-  #nav nav > a:first-child > span:first-child{white-space:nowrap}
+  #nav nav:not(.aei-menu-panel) > a:first-child > span:first-child{white-space:nowrap}
   @media (max-width:1023.98px){ .aei-login{display:none} }
   @media (max-width:639.98px){
     .aei-menu-btn{justify-content:center;width:36px;height:36px;min-height:0;padding:0}
@@ -154,9 +154,9 @@
   @media (max-width:339.98px){ .aei-menu-btn{width:32px;height:32px} }
   @media (prefers-reduced-motion:reduce){ .aei-menu-panel:not([hidden]){animation:none} .aei-menu-panel a{transition:none} }
   @media (max-width:639.98px){
-    #nav nav{padding-left:16px;padding-right:16px;gap:8px}
-    #nav nav > a:first-child{flex:none}
-    #nav nav > a:first-child > span:first-child{font-size:24px;white-space:nowrap}
+    #nav nav:not(.aei-menu-panel){padding-left:16px;padding-right:16px;gap:8px}
+    #nav nav:not(.aei-menu-panel) > a:first-child{flex:none}
+    #nav nav:not(.aei-menu-panel) > a:first-child > span:first-child{font-size:24px;white-space:nowrap}
     .aei-nav-end{gap:6px}
     .aei-login{width:36px;height:36px;justify-content:center;border:1px solid rgba(214,32,126,.35);border-radius:9999px;background:#fff}
     .aei-login svg{width:18px;height:18px}
@@ -283,8 +283,8 @@
   @media (max-width:339.98px){ .aei-shop-aisle .aei-prod-group-title{font-size:20px} }
   @media (prefers-reduced-motion:reduce){ .aei-shop-cats a{transition:none} .aei-shop-cats a:hover{transform:none} }
   @media (max-width:339.98px){
-    #nav nav{padding-left:12px;padding-right:12px}
-    #nav nav > a:first-child > span:first-child{font-size:21px}
+    #nav nav:not(.aei-menu-panel){padding-left:12px;padding-right:12px}
+    #nav nav:not(.aei-menu-panel) > a:first-child > span:first-child{font-size:21px}
     .aei-login{width:32px;height:32px}
     .aei-nav-cta{font-size:10.5px !important;padding:10px !important}
   }

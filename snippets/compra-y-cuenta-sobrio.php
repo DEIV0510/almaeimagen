@@ -123,7 +123,7 @@ add_action( 'wp_head', function () {
 	echo '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600&display=swap">';
 }, 5 );
 
-add_action( 'wp_footer', function () {
+add_action( 'wp_head', function () { // en el head: sin parpadeo del diseño anterior
 	if ( ! aei_sobrio_pagina() ) {
 		return;
 	}

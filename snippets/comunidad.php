@@ -100,7 +100,12 @@ if ( ! function_exists( 'aei_com_admin' ) ) {
 		$texto                    = str_replace( '<a href=', '<a target="_blank" rel="nofollow noopener" href=', $texto );
 		?>
 		<div class="aei-msg<?php echo $es_leidy ? ' es-leidy' : ''; ?><?php echo $respuesta ? ' es-resp' : ''; ?>" id="comment-<?php echo (int) $c->comment_ID; ?>">
-			<span class="aei-av" aria-hidden="true"><?php echo esc_html( $inicial ); ?></span>
+			<?php $foto = $es_leidy ? wp_get_attachment_image_url( 128, 'thumbnail' ) : ''; ?>
+			<?php if ( $foto ) : ?>
+				<img class="aei-av aei-av-foto" src="<?php echo esc_url( $foto ); ?>" alt="" width="44" height="44" loading="lazy">
+			<?php else : ?>
+				<span class="aei-av" aria-hidden="true"><?php echo esc_html( $inicial ); ?></span>
+			<?php endif; ?>
 			<div class="aei-msg-cuerpo">
 				<p class="aei-msg-cab">
 					<b><?php echo esc_html( $autor ); ?></b>
@@ -124,12 +129,46 @@ if ( ! function_exists( 'aei_com_admin' ) ) {
 			return;
 		}
 		$es_admin    = aei_com_admin( $uid );
-		$pide_nombre = ! $es_admin && '' === aei_com_nombre_usuaria( wp_get_current_user() );
+		$mi_nombre   = aei_com_nombre_usuaria( wp_get_current_user() );
+		$pide_nombre = ! $es_admin && '' === $mi_nombre;
+		$foto_cab    = wp_get_attachment_image_url( 128, 'large' );
+		$foto_mini   = wp_get_attachment_image_url( 128, 'thumbnail' );
+		$total       = (int) get_comments(
+			array(
+				'post_id' => AEI_COM,
+				'status'  => 'approve',
+				'count'   => true,
+			)
+		);
+		$mi_inicial = $mi_nombre ? ( function_exists( 'mb_substr' ) ? mb_strtoupper( mb_substr( $mi_nombre, 0, 1 ) ) : strtoupper( substr( $mi_nombre, 0, 1 ) ) ) : 'A';
 		?>
-		<p class="aei-com-intro">Un espacio para las alumnas de The Academy. Aquí Leidy publica y tú puedes escribir y responder.</p>
-		<div class="aei-com-nuevo">
+		<header class="aei-com-cab<?php echo $foto_cab ? '' : ' sin-foto'; ?>">
+			<div class="aei-com-cab-txt">
+				<p class="aei-com-k">Alma e Imagen · The Academy</p>
+				<h1 class="aei-com-h1">Comunidad</h1>
+				<p class="aei-com-intro">Un espacio para las alumnas de The Academy. Aquí Leidy publica y tú puedes escribir y responder.</p>
+				<?php if ( $total ) : ?>
+					<p class="aei-com-num"><b><?php echo (int) $total; ?></b> <?php echo 1 === $total ? 'mensaje' : 'mensajes'; ?></p>
+				<?php endif; ?>
+			</div>
+			<?php if ( $foto_cab ) : ?>
+				<figure class="aei-com-foto"><img src="<?php echo esc_url( $foto_cab ); ?>" alt="Leidy Sepúlveda" width="300" height="375"></figure>
+			<?php endif; ?>
+		</header>
+		<section class="aei-com-nuevo" aria-label="Escribir en la comunidad">
+			<div class="aei-com-yo">
+				<?php if ( $es_admin && $foto_mini ) : ?>
+					<img class="aei-av aei-av-foto" src="<?php echo esc_url( $foto_mini ); ?>" alt="" width="44" height="44">
+				<?php else : ?>
+					<span class="aei-av" aria-hidden="true"><?php echo esc_html( $mi_inicial ); ?></span>
+				<?php endif; ?>
+				<div>
+					<p class="aei-com-yo-t"><?php echo $es_admin ? 'Publica para tus alumnas' : 'Escribe en la comunidad'; ?></p>
+					<p class="aei-com-yo-s"><?php echo $es_admin ? 'Lo ven todas las alumnas inscritas.' : 'Lo ven Leidy y las alumnas inscritas.'; ?></p>
+				</div>
+			</div>
 			<?php aei_com_form( 0, $pide_nombre ); ?>
-		</div>
+		</section>
 		<?php
 		$hilos = get_comments(
 			array(
@@ -141,8 +180,9 @@ if ( ! function_exists( 'aei_com_admin' ) ) {
 				'number'  => 80,
 			)
 		);
+		echo '<h2 class="aei-com-sec">Mensajes</h2>';
 		if ( ! $hilos ) {
-			echo '<p class="aei-com-vacio">' . ( $es_admin ? 'Todavía no hay mensajes. Escribe el primero para tus alumnas.' : 'Todavía no hay mensajes.' ) . '</p>';
+			echo '<div class="aei-com-vacio"><p class="aei-com-vacio-t">Todavía no hay mensajes.</p><p>' . ( $es_admin ? 'Escribe el primero para tus alumnas.' : 'Cuando Leidy o una compañera escriba, lo verás aquí.' ) . '</p></div>';
 		}
 		foreach ( $hilos as $h ) {
 			$resp = get_comments(
@@ -313,59 +353,91 @@ add_action( 'wp_head', function () {
 	echo '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600&display=swap">';
 	?>
 <style id="aei-com-css">
-body.aei-com{--i:#2A1622;--s:#5C4150;--m:#8A7280;--l:#E8DCE2;--l2:#F1E8EC;--p:#FAF7F8;--a:#AE1565;--a2:#8E0F52;background:var(--p) !important;background-image:none !important;}
+body.aei-com{--i:#2A1622;--s:#5C4150;--m:#8A7280;--l:#E8DCE2;--l2:#F1E8EC;--p:#FAF7F8;--b:#FDF3F7;--a:#AE1565;--a2:#8E0F52;--sh:0 1px 2px rgba(42,22,34,.04),0 18px 40px -30px rgba(42,22,34,.32);background:var(--p) !important;background-image:none !important;}
 body.aei-com .site,body.aei-com #wrapper,body.aei-com .wrap,body.aei-com .content-area,body.aei-com .site-main{background:transparent !important;background-image:none !important;}
 body.aei-com .content-area::before,body.aei-com .content-area::after,body.aei-com .site-main::before,body.aei-com .entry-content-wrap::before{background:none !important;box-shadow:none !important;}
-body.aei-com .entry-hero .entry-hero-container-inner{background:transparent !important;background-image:none !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;min-height:0 !important;padding:0 !important;}
-body.aei-com .entry-hero .entry-hero-container-inner::before,body.aei-com .entry-hero .entry-hero-container-inner::after,body.aei-com .entry-hero .hero-section-overlay{display:none !important;}
-body.aei-com .entry-hero .hero-container{min-height:0 !important;padding:44px 24px 4px !important;}
-body.aei-com .entry-hero .entry-header{max-width:760px;min-height:0 !important;margin:0 auto;display:block !important;text-align:left !important;}
-body.aei-com .entry-title{font-family:'Cormorant Garamond',Georgia,serif !important;font-weight:500 !important;font-size:2.6rem !important;line-height:1.05 !important;letter-spacing:0 !important;color:var(--i) !important;text-shadow:none !important;margin:0 !important;}
-body.aei-com .entry-hero .kadence-breadcrumbs{display:none !important;}
+body.aei-com .entry-hero,body.aei-com .entry-content-wrap>.entry-header,body.aei-com .entry-header.page-title{display:none !important;}
+body.aei-com .content-area,body.aei-com #primary{margin-top:0 !important;}
 body.aei-com .entry.content-bg{background:transparent !important;box-shadow:none !important;border:0 !important;border-radius:0 !important;}
-body.aei-com .entry-content-wrap{padding:16px 0 72px !important;}
-body.aei-com .content-container.site-container{max-width:808px;}
+body.aei-com .entry-content-wrap{padding:44px 0 88px !important;}
+body.aei-com .content-container.site-container{max-width:848px;}
+body.aei-com .entry-content{margin:0 !important;}
 #aei-com{font-family:'Montserrat',sans-serif;color:var(--i);font-size:15px;line-height:1.6;}
+#aei-com p{margin:0;}
 #aei-com .aei-sr{position:absolute !important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
-#aei-com .aei-com-intro{margin:0 0 22px;color:var(--s);}
-#aei-com .aei-com-nuevo{background:#fff;border:1px solid var(--l);padding:20px;margin:0 0 28px;}
+/* Encabezado */
+#aei-com .aei-com-cab{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:48px;align-items:center;background:#fff;border:1px solid var(--l);box-shadow:var(--sh);padding:40px 44px;margin:0 0 22px;position:relative;overflow:hidden;}
+#aei-com .aei-com-cab::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--a);}
+#aei-com .aei-com-cab.sin-foto{grid-template-columns:1fr;}
+#aei-com .aei-com-k{font-size:11px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--a);margin-bottom:14px;}
+#aei-com .aei-com-h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:3.2rem;line-height:1;letter-spacing:0;color:var(--i);margin:0 0 16px;}
+#aei-com .aei-com-intro{color:var(--s);max-width:44ch;}
+#aei-com .aei-com-num{margin-top:22px;padding-top:16px;border-top:1px solid var(--l2);font-size:13px;color:var(--m);}
+#aei-com .aei-com-num b{font-family:'Cormorant Garamond',Georgia,serif;font-size:1.6rem;font-weight:600;color:var(--i);margin-right:4px;}
+#aei-com .aei-com-foto{margin:0;position:relative;align-self:stretch;min-height:240px;}
+#aei-com .aei-com-foto::after{content:"";position:absolute;inset:12px -12px -12px 12px;border:1px solid var(--a);opacity:.35;pointer-events:none;}
+#aei-com .aei-com-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block;}
+/* Escribir */
+#aei-com .aei-com-nuevo{background:#fff;border:1px solid var(--l);box-shadow:var(--sh);padding:24px 28px 26px;margin:0 0 44px;}
+#aei-com .aei-com-yo{display:flex;align-items:center;gap:14px;margin-bottom:16px;}
+#aei-com .aei-com-yo-t{font-weight:600;font-size:15px;color:var(--i);line-height:1.3;}
+#aei-com .aei-com-yo-s{font-size:13px;color:var(--m);line-height:1.4;}
 #aei-com .aei-com-form{display:flex;flex-direction:column;gap:8px;margin:0;}
 #aei-com .aei-com-lbl{font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--m);}
-#aei-com .aei-com-in{width:100%;box-sizing:border-box;border:1px solid var(--l) !important;border-radius:0 !important;background:#fff !important;padding:12px 14px !important;font:inherit !important;color:var(--i) !important;box-shadow:none !important;resize:vertical;}
-#aei-com .aei-com-in:focus{outline:none;border-color:var(--a) !important;}
-#aei-com .aei-com-btn{align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 26px;margin-top:4px;border:1px solid var(--a);border-radius:0;background:var(--a);color:#fff !important;font:600 13px/1 'Montserrat',sans-serif;letter-spacing:.08em;text-transform:uppercase;text-decoration:none !important;cursor:pointer;box-shadow:none;}
+#aei-com .aei-com-in{width:100%;box-sizing:border-box;border:1px solid var(--l) !important;border-radius:0 !important;background:var(--p) !important;padding:14px 16px !important;font:inherit !important;color:var(--i) !important;box-shadow:none !important;resize:vertical;transition:border-color .15s,background-color .15s;}
+#aei-com .aei-com-in::placeholder{color:var(--m);opacity:1;}
+#aei-com .aei-com-in:focus{outline:none;border-color:var(--a) !important;background:#fff !important;}
+#aei-com .aei-com-btn{align-self:flex-end;display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 28px;margin-top:6px;border:1px solid var(--a);border-radius:0;background:var(--a);color:#fff !important;font:600 12px/1 'Montserrat',sans-serif;letter-spacing:.14em;text-transform:uppercase;text-decoration:none !important;cursor:pointer;box-shadow:none;transition:background-color .15s,border-color .15s;}
 #aei-com .aei-com-btn:hover{background:var(--a2);border-color:var(--a2);}
 #aei-com .aei-com-btn:focus-visible{outline:2px solid var(--i);outline-offset:3px;}
 #aei-com .aei-com-btn[disabled]{opacity:.6;cursor:default;}
-#aei-com .aei-com-vacio{color:var(--m);padding:24px 0;border-top:1px solid var(--l);margin:0;}
-#aei-com .aei-hilo{background:#fff;border:1px solid var(--l);padding:20px 20px 14px;margin:0 0 14px;}
+/* Lista */
+#aei-com .aei-com-sec{display:flex;align-items:center;gap:16px;font:600 11px/1 'Montserrat',sans-serif !important;letter-spacing:.22em !important;text-transform:uppercase;color:var(--m) !important;margin:0 0 18px !important;}
+#aei-com .aei-com-sec::after{content:"";flex:1;height:1px;background:var(--l);}
+#aei-com .aei-com-vacio{background:#fff;border:1px dashed var(--l);padding:40px 24px;text-align:center;color:var(--m);font-size:14px;}
+#aei-com .aei-com-vacio-t{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:1.5rem;color:var(--s);margin-bottom:6px;}
+#aei-com .aei-hilo{background:#fff;border:1px solid var(--l);box-shadow:var(--sh);padding:24px 26px 16px;margin:0 0 16px;}
+#aei-com .aei-hilo:has(>.es-leidy){background:linear-gradient(180deg,var(--b),#fff 140px);border-color:#EBCFDC;}
 #aei-com .aei-msg{display:flex;gap:14px;align-items:flex-start;}
-#aei-com .aei-av{flex:none;width:38px;height:38px;display:flex;align-items:center;justify-content:center;background:var(--l2);color:var(--a);font:600 15px/1 'Montserrat',sans-serif;}
-#aei-com .es-leidy>.aei-av{background:var(--a);color:#fff;}
+#aei-com .aei-av{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:var(--l2);color:var(--a);font:600 16px/1 'Montserrat',sans-serif;}
+#aei-com .aei-av-foto{object-fit:cover;object-position:50% 15%;padding:0;border:0;}
+#aei-com .es-leidy>.aei-av:not(.aei-av-foto){background:var(--a);color:#fff;}
 #aei-com .aei-msg-cuerpo{flex:1;min-width:0;}
-#aei-com .aei-msg-cab{margin:0 0 4px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:13px;}
-#aei-com .aei-msg-cab b{font-size:14px;font-weight:600;color:var(--i);}
+#aei-com .aei-msg-cab{margin:2px 0 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:13px;}
+#aei-com .aei-msg-cab b{font-size:15px;font-weight:600;color:var(--i);}
 #aei-com .aei-tag{font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--a);}
-#aei-com .aei-cuando{color:var(--m);}
+#aei-com .aei-cuando{color:var(--m);font-size:12px;}
 #aei-com .aei-del{margin-left:auto;color:var(--m) !important;font-size:12px;text-decoration:underline !important;}
 #aei-com .aei-del:hover{color:#B3261E !important;}
-#aei-com .aei-msg-txt{color:var(--i);overflow-wrap:anywhere;}
-#aei-com .aei-msg-txt p{margin:0 0 8px;}
+#aei-com .aei-msg-txt{color:var(--i);overflow-wrap:anywhere;font-size:15px;line-height:1.65;}
+#aei-com .aei-msg-txt p{margin:0 0 10px;}
+#aei-com .aei-msg-txt p:last-child{margin-bottom:0;}
 #aei-com .aei-msg-txt a{color:var(--a);}
-#aei-com .aei-resps{margin:14px 0 0 52px;padding-left:16px;border-left:1px solid var(--l);display:flex;flex-direction:column;gap:14px;}
-#aei-com .es-resp .aei-av{width:30px;height:30px;font-size:13px;}
-#aei-com .aei-responder{margin:10px 0 0 52px;}
-#aei-com .aei-responder summary{display:inline-block;cursor:pointer;list-style:none;font-size:13px;font-weight:600;color:var(--a);padding:4px 0;}
+#aei-com .aei-resps{margin:18px 0 0 58px;padding:16px 0 0 18px;border-left:1px solid var(--l);display:flex;flex-direction:column;gap:16px;}
+#aei-com .es-resp .aei-av{width:34px;height:34px;font-size:13px;}
+#aei-com .es-resp .aei-msg-cab b{font-size:14px;}
+#aei-com .es-resp .aei-msg-txt{font-size:14px;}
+#aei-com .aei-responder{margin:12px 0 0 58px;border-top:1px solid var(--l2);padding-top:8px;}
+#aei-com .aei-responder summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none;font-size:13px;font-weight:600;color:var(--a);padding:6px 0;}
 #aei-com .aei-responder summary::-webkit-details-marker{display:none;}
-#aei-com .aei-responder[open] summary{margin-bottom:8px;}
-#aei-com .aei-com-cerrada{background:#fff;border:1px solid var(--l);padding:28px;display:flex;flex-direction:column;gap:14px;align-items:flex-start;}
-#aei-com .aei-com-cerrada p{margin:0;}
-@media (max-width:600px){
-body.aei-com .entry-hero .hero-container{padding:32px 16px 4px !important;}
-body.aei-com .entry-title{font-size:2.1rem !important;}
-#aei-com .aei-com-nuevo,#aei-com .aei-hilo{padding:16px;}
-#aei-com .aei-resps{margin-left:12px;padding-left:12px;}
+#aei-com .aei-responder summary::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .15s;}
+#aei-com .aei-responder[open] summary::after{transform:rotate(-135deg) translateY(-1px);}
+#aei-com .aei-responder[open] summary{margin-bottom:10px;}
+#aei-com .aei-com-cerrada{background:#fff;border:1px solid var(--l);box-shadow:var(--sh);padding:32px;display:flex;flex-direction:column;gap:16px;align-items:flex-start;}
+@media (max-width:700px){
+body.aei-com .entry-content-wrap{padding:20px 0 64px !important;}
+#aei-com .aei-com-cab{grid-template-columns:minmax(0,1fr) 92px;gap:18px;padding:26px 20px 24px 22px;align-items:start;}
+#aei-com .aei-com-foto{min-height:0;height:115px;}
+#aei-com .aei-com-foto::after{inset:6px -6px -6px 6px;}
+#aei-com .aei-com-h1{font-size:2.4rem;margin-bottom:12px;}
+#aei-com .aei-com-k{font-size:10px;letter-spacing:.18em;margin-bottom:10px;}
+#aei-com .aei-com-intro{font-size:14px;grid-column:1 / -1;}
+#aei-com .aei-com-nuevo{padding:18px 16px 20px;margin-bottom:34px;}
+#aei-com .aei-com-btn{align-self:stretch;}
+#aei-com .aei-hilo{padding:18px 16px 12px;}
+#aei-com .aei-resps{margin-left:10px;padding-left:12px;}
 #aei-com .aei-responder{margin-left:0;}
+#aei-com .aei-av{width:40px;height:40px;}
 }
 </style>
 <script>
