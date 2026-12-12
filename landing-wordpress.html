@@ -1295,17 +1295,17 @@
 })();
 </script>
 <script>
-/* Alumnas inscritas (y Leidy): «Déjame aquí tus comentarios» en vez de «Inscribirme» y de «¿Ya eres alumna? Inicia sesión».
+/* Alumnas inscritas (y Leidy): «Chatea aquí conmigo» (botón corto «Chat») en vez de «Inscribirme» y de «¿Ya eres alumna? Inicia sesión».
    La portada sale de caché igual para todas, así que se pregunta al sitio (admin-ajax, con la sesión) si quien la ve puede escribir en la comunidad. */
 (function(){
-  var DESTINO = '/comunidad/#escribir', TXT = 'Déjame aquí tus comentarios';
+  var DESTINO = '/comunidad/#escribir', TXT = 'Chatea aquí conmigo';
   function aplicar(){
     var cta = document.querySelector('.aei-nav-cta');
     if(cta){
       cta.href = DESTINO; cta.classList.add('aei-com-on'); cta.setAttribute('aria-label', TXT);
       var l = cta.querySelector('.aei-cta-long'), s = cta.querySelector('.aei-cta-short');
       if(l) l.textContent = TXT;
-      if(s) s.textContent = 'Comentarios';
+      if(s) s.textContent = 'Chat';
     }
     var bar = document.querySelector('.aei-alumna-bar');
     if(bar){
