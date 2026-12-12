@@ -454,8 +454,10 @@ body.aei-com .entry-content-wrap{padding:20px 0 64px !important;}
 <script>
 (function(){
 	if(location.hash!=='#escribir') return;
-	function ir(){ var s=document.getElementById('escribir'); if(!s) return; s.scrollIntoView({block:'start'}); var t=s.querySelector('textarea'); if(t){ try{ t.focus({preventScroll:true}); }catch(e){} } }
-	if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',ir); } else { ir(); }
+	// Después de la carga: el tema mueve el foco al ancla; aquí se deja el cuadro a la vista y listo para escribir
+	function ir(){ var s=document.getElementById('escribir'); if(!s) return; var y=s.getBoundingClientRect().top+window.pageYOffset-24; var bar=document.getElementById('wpadminbar'); if(bar){ y-=bar.offsetHeight; } window.scrollTo(0,Math.max(0,y)); var t=s.querySelector('textarea'); if(t){ try{ t.focus({preventScroll:true}); }catch(e){} } }
+	function luego(){ setTimeout(ir,350); }
+	if(document.readyState==='complete'){ luego(); } else { window.addEventListener('load',luego); }
 })();
 document.addEventListener('submit',function(e){
 	var f=e.target;
