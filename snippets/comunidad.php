@@ -155,7 +155,7 @@ if ( ! function_exists( 'aei_com_admin' ) ) {
 				<figure class="aei-com-foto"><img src="<?php echo esc_url( $foto_cab ); ?>" alt="Leidy Sepúlveda" width="300" height="375"></figure>
 			<?php endif; ?>
 		</header>
-		<section class="aei-com-nuevo" aria-label="Escribir en la comunidad">
+		<section class="aei-com-nuevo" id="escribir" aria-label="Escribir en la comunidad">
 			<div class="aei-com-yo">
 				<?php if ( $es_admin && $foto_mini ) : ?>
 					<img class="aei-av aei-av-foto" src="<?php echo esc_url( $foto_mini ); ?>" alt="" width="44" height="44">
@@ -210,6 +210,17 @@ if ( ! function_exists( 'aei_com_admin' ) ) {
 		echo '</div>';
 	}
 }
+
+// La portada pregunta si quien la ve puede escribir en la comunidad (para mostrarle «Déjame aquí tus comentarios»).
+// Va por admin-ajax (lee la sesión por cookie y LiteSpeed no lo guarda en caché).
+add_action( 'wp_ajax_aei_com_estado', function () {
+	nocache_headers();
+	wp_send_json( array( 'puede' => aei_com_puede( get_current_user_id() ) ) );
+} );
+add_action( 'wp_ajax_nopriv_aei_com_estado', function () {
+	nocache_headers();
+	wp_send_json( array( 'puede' => false ) );
+} );
 
 // Acceso a la página
 add_action( 'template_redirect', function () {
@@ -373,12 +384,12 @@ body.aei-com .entry-content{margin:0 !important;}
 #aei-com .aei-com-h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:3.2rem;line-height:1;letter-spacing:0;color:var(--i);margin:0 0 16px;}
 #aei-com .aei-com-intro{color:var(--s);max-width:44ch;}
 #aei-com .aei-com-num{margin-top:22px;padding-top:16px;border-top:1px solid var(--l2);font-size:13px;color:var(--m);}
-#aei-com .aei-com-num b{font-family:'Cormorant Garamond',Georgia,serif;font-size:1.6rem;font-weight:600;color:var(--i);margin-right:4px;}
+#aei-com .aei-com-num b{font-family:'Cormorant Garamond',Georgia,serif;font-size:1.6rem;font-weight:600;color:var(--i);margin-right:4px;font-variant-numeric:lining-nums;font-feature-settings:"lnum" 1;}
 #aei-com .aei-com-foto{margin:0;position:relative;align-self:stretch;min-height:240px;}
 #aei-com .aei-com-foto::after{content:"";position:absolute;inset:12px -12px -12px 12px;border:1px solid var(--a);opacity:.35;pointer-events:none;}
 #aei-com .aei-com-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block;}
 /* Escribir */
-#aei-com .aei-com-nuevo{background:#fff;border:1px solid var(--l);box-shadow:var(--sh);padding:24px 28px 26px;margin:0 0 44px;}
+#aei-com .aei-com-nuevo{scroll-margin-top:110px;background:#fff;border:1px solid var(--l);box-shadow:var(--sh);padding:24px 28px 26px;margin:0 0 44px;}
 #aei-com .aei-com-yo{display:flex;align-items:center;gap:14px;margin-bottom:16px;}
 #aei-com .aei-com-yo-t{font-weight:600;font-size:15px;color:var(--i);line-height:1.3;}
 #aei-com .aei-com-yo-s{font-size:13px;color:var(--m);line-height:1.4;}
@@ -441,6 +452,11 @@ body.aei-com .entry-content-wrap{padding:20px 0 64px !important;}
 }
 </style>
 <script>
+(function(){
+	if(location.hash!=='#escribir') return;
+	function ir(){ var s=document.getElementById('escribir'); if(!s) return; s.scrollIntoView({block:'start'}); var t=s.querySelector('textarea'); if(t){ try{ t.focus({preventScroll:true}); }catch(e){} } }
+	if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',ir); } else { ir(); }
+})();
 document.addEventListener('submit',function(e){
 	var f=e.target;
 	if(!f.classList||!f.classList.contains('aei-com-form')) return;

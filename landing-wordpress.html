@@ -180,6 +180,8 @@
   }
   @media (min-width:640px) and (max-width:1023.98px){ #top > section:first-child{padding-top:calc(7rem + 38px)} }
   @media (max-width:339.98px){ .aei-alumna-bar{font-size:11.5px;padding:0 12px} }
+  /* Alumnas con sesión: el botón del encabezado y la franja llevan a la comunidad (lo activa el script del final) */
+  @media (max-width:639.98px){ .aei-nav-cta.aei-com-on .aei-cta-long{display:none} .aei-nav-cta.aei-com-on .aei-cta-short{display:inline} }
 
   /* Productos y servicios: tarjetas que llevan a las landings de cada producto */
   .aei-prod-sec{padding-bottom:80px}
@@ -1290,6 +1292,46 @@
   panel.addEventListener("click",function(e){ if(e.target.closest("a")) set(false); });
   document.addEventListener("click",function(e){ if(!panel.hidden && !panel.contains(e.target)) set(false); });
   document.addEventListener("keydown",function(e){ if(e.key==="Escape" && !panel.hidden){ set(false); btn.focus(); } });
+})();
+</script>
+<script>
+/* Alumnas inscritas (y Leidy): «Déjame aquí tus comentarios» en vez de «Inscribirme» y de «¿Ya eres alumna? Inicia sesión».
+   La portada sale de caché igual para todas, así que se pregunta al sitio (admin-ajax, con la sesión) si quien la ve puede escribir en la comunidad. */
+(function(){
+  var DESTINO = '/comunidad/#escribir', TXT = 'Déjame aquí tus comentarios';
+  function aplicar(){
+    var cta = document.querySelector('.aei-nav-cta');
+    if(cta){
+      cta.href = DESTINO; cta.classList.add('aei-com-on'); cta.setAttribute('aria-label', TXT);
+      var l = cta.querySelector('.aei-cta-long'), s = cta.querySelector('.aei-cta-short');
+      if(l) l.textContent = TXT;
+      if(s) s.textContent = 'Comentarios';
+    }
+    var bar = document.querySelector('.aei-alumna-bar');
+    if(bar){
+      bar.href = DESTINO;
+      var st = bar.querySelector('strong');
+      if(st){ while(bar.firstChild && bar.firstChild !== st){ bar.removeChild(bar.firstChild); } st.textContent = TXT; }
+    }
+    var menu = document.getElementById('aei-menu');
+    if(menu && !menu.querySelector('.aei-menu-com')){
+      var a = document.createElement('a');
+      a.href = DESTINO; a.className = 'aei-menu-com';
+      a.innerHTML = '<span class="aei-menu-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-7.5L7 20.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z"/><path d="M8 10h8"/><path d="M8 13.2h5"/></svg></span><span class="aei-menu-txt"></span><svg class="aei-menu-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg>';
+      a.querySelector('.aei-menu-txt').textContent = TXT;
+      var primero = menu.querySelector('a');
+      menu.insertBefore(a, primero ? primero.nextSibling : null);
+    }
+  }
+  function preguntar(){
+    if(!window.fetch || !window.FormData) return;
+    var fd = new FormData(); fd.append('action', 'aei_com_estado');
+    fetch('/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){ if(j && j.puede === true) aplicar(); })
+      .catch(function(){});
+  }
+  if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', preguntar); } else { preguntar(); }
 })();
 </script>
 </body>
