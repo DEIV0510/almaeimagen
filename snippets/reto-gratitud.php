@@ -6,7 +6,7 @@
  * - Reto: para quien lo compró (o alumna de The Academy, o administradora) los 22 audios de la clase 295
  *   (bienvenida + 21 días) que se abren uno tras otro: al escuchar el 85 % de un audio se abre el siguiente.
  * Los audios se leen de la clase 295, así una corrección en la clase vale también aquí.
- * Comprar: /reto-gratitud/?comprar=1 → registro (si no hay sesión) → finalizar compra con el reto en el carrito.
+ * Comprar: /reto-gratitud/?comprar=1 → registro (si no hay sesión) → finalizar compra con SOLO el reto en el carrito.
  * Administradora: ?vista=venta muestra la venta y ?vista=alumna el reto con candado.
  */
 
@@ -153,7 +153,9 @@ add_action( 'template_redirect', function () {
 			}
 			$cart = WC()->cart;
 			if ( $cart ) {
-				if ( ! $cart->find_product_in_cart( $cart->generate_cart_id( AEI_RETO_PRODUCTO ) ) ) {
+				// Compra directa: en el pago va solo el reto
+				if ( 1 !== count( $cart->get_cart() ) || ! $cart->find_product_in_cart( $cart->generate_cart_id( AEI_RETO_PRODUCTO ) ) ) {
+					$cart->empty_cart();
 					$cart->add_to_cart( AEI_RETO_PRODUCTO );
 				}
 				wp_safe_redirect( wc_get_checkout_url() );
