@@ -239,7 +239,7 @@ p{margin:0}
 .precio small{font:500 12px Montserrat,sans-serif;letter-spacing:.12em;color:var(--m);margin-left:6px}
 .nota{margin-top:14px;font-size:13px;color:var(--m)}
 .nota a{color:var(--s)}
-.portada{background:var(--r);padding:28px;justify-self:center;width:100%;max-width:420px}
+.portada{background:var(--r);padding:22px;justify-self:center;width:100%;max-width:300px}
 .portada img{width:100%;box-shadow:0 24px 48px -24px rgba(42,22,34,.45)}
 .sec{padding:64px 0;border-bottom:1px solid var(--l)}
 .sec.blanca{background:#fff}
@@ -284,6 +284,7 @@ p{margin:0}
 .pie img{width:110px;margin:0 auto 12px}
 .pie a{color:var(--m)}
 /* reto */
+main.reto{max-width:780px}
 .panel{padding:40px 0 26px}
 .panel h1{font-size:clamp(2.3rem,6vw,3.3rem);margin-top:10px}
 .avance{margin-top:22px;max-width:420px}
@@ -336,6 +337,7 @@ p{margin:0}
  .semanas{grid-template-columns:repeat(3,1fr);gap:28px}
  .leidy .w{grid-template-columns:340px 1fr;gap:56px}
  .fin .op{grid-template-columns:1fr 1fr}
+ .portada{max-width:420px;padding:28px}
  .panel{padding-top:56px}
  .it.is-actual{margin:0 -26px;padding:20px 26px}
 }
@@ -491,7 +493,7 @@ p{margin:0}
 		$u      = wp_get_current_user();
 		$nombre = $u && $u->first_name ? $u->first_name : '';
 		?>
-<main class="w">
+<main class="w reto">
 	<section class="panel">
 		<p class="k"><?php echo $nombre ? esc_html( 'Hola, ' . $nombre ) : 'Tu reto'; ?></p>
 		<h1>Reto de 21 días de gratitud</h1>
@@ -614,6 +616,7 @@ p{margin:0}
 	});
 	A.addEventListener('ended',function(){ terminar(actual); botones(); });
 	var items=lista.querySelectorAll('.it[data-src]'); for(var i=0;i<items.length;i++){ montar(items[i]); }
+	[].forEach.call(lista.querySelectorAll('.it[data-src][data-dur="0"]'),function(li){ var m=new Audio(); m.preload='metadata'; m.addEventListener('loadedmetadata',function(){ if(!isFinite(m.duration)){ return; } li.setAttribute('data-dur',Math.round(m.duration)); var e=q(li,'.est'); if(e&&!li.classList.contains('is-hecho')){ e.textContent=hora(m.duration); } var ti=q(li,'.tiempo'); if(ti&&li!==actual){ ti.textContent='0:00 / '+hora(m.duration); } }); m.src=li.getAttribute('data-src'); });
 	var sig=lista.querySelector('.it.is-actual'); if(sig&&sig.getAttribute('data-i')!=='0'&&location.hash===''){ setTimeout(function(){ sig.scrollIntoView({block:'center'}); },200); }
 })();
 </script>
