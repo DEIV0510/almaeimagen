@@ -828,6 +828,17 @@ add_action( 'woocommerce_before_thankyou', function ( $order_id ) {
 	<?php
 }, 6 );
 
+// Correo de compra: si el pedido es solo el reto, no dice «está en camino»
+foreach ( array( 'subject', 'heading' ) as $aei_parte ) {
+	add_filter( 'woocommerce_email_' . $aei_parte . '_customer_completed_order', function ( $texto, $order ) {
+		if ( ! $order instanceof WC_Order || 1 !== count( $order->get_items() ) ) {
+			return $texto;
+		}
+		$item = current( $order->get_items() );
+		return AEI_RETO_PRODUCTO === (int) $item->get_product_id() ? 'Tu Reto de 21 días de gratitud ya está abierto' : $texto;
+	}, 20, 2 );
+}
+
 // Mi cuenta: acceso al reto para quien lo compró
 add_action( 'woocommerce_account_dashboard', function () {
 	$uid = get_current_user_id();
