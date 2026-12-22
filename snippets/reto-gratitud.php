@@ -7,7 +7,9 @@
  *   (bienvenida + 21 días) que se abren uno tras otro: al escuchar el 85 % de un audio se abre el siguiente.
  * Los audios se leen de la clase 295, así una corrección en la clase vale también aquí.
  * Videos de Leidy: la bienvenida va fija arriba (en la venta y en el reto); la despedida es el último punto de la
- * lista y se abre al terminar el día 21, con el enlace a The Academy (y su descuento si AEI_RETO_CUPON tiene código).
+ * lista y se abre al terminar el día 21, con el enlace a The Academy y el descuento del cupón AEI_RETO_CUPON.
+ * /reto-gratitud/?academia=1 (solo con el reto terminado): deja The Academy en el pago con ese cupón aplicado.
+ * El reto siempre se compra con cuenta: la página suelta del producto lleva aquí y sin sesión no se llega al pago.
  * Comprar: /reto-gratitud/?comprar=1 → registro (si no hay sesión) → finalizar compra con SOLO el reto en el carrito.
  * Iniciar sesión desde aquí vuelve a esta misma página, ya con la sesión abierta, para comprar.
  * Administradora: ?vista=venta muestra la venta y ?vista=alumna el reto con candado.
@@ -23,8 +25,7 @@ if ( ! defined( 'AEI_RETO_PAGINA' ) ) {
 	define( 'AEI_RETO_V_HOLA_IMG', 355 );
 	define( 'AEI_RETO_V_ADIOS', 358 );
 	define( 'AEI_RETO_V_ADIOS_IMG', 356 );
-	define( 'AEI_RETO_CUPON', '' );       // código para quien termina el reto; vacío = solo el enlace
-	define( 'AEI_RETO_CUPON_TXT', '' );   // p. ej. «20 % de descuento»
+	define( 'AEI_RETO_CUPON', 'ALMA20' ); // cupón de The Academy para quien termina el reto; vacío = solo el enlace
 }
 
 if ( ! function_exists( 'aei_reto_audios' ) ) {
@@ -118,6 +119,25 @@ if ( ! function_exists( 'aei_reto_audios' ) ) {
 		return '<div class="vid" data-dur="' . esc_attr( $dur ) . '"><video controls playsinline preload="none" width="1920" height="1080" poster="' . esc_url( (string) wp_get_attachment_url( $img ) ) . '" src="' . esc_url( $src ) . '" aria-label="' . esc_attr( $etiqueta ) . '"></video></div>';
 	}
 
+	// Descuento de la academia según el cupón y el precio reales; null si el cupón no está activo
+	function aei_reto_descuento() {
+		if ( ! AEI_RETO_CUPON || ! function_exists( 'wc_get_product' ) ) {
+			return null;
+		}
+		$c = new WC_Coupon( AEI_RETO_CUPON );
+		$p = wc_get_product( 143 );
+		$v = $c->get_date_expires();
+		if ( ! $p || ! $c->get_id() || 'publish' !== $c->get_status() || 'percent' !== $c->get_discount_type() || ( $v && $v->getTimestamp() < time() ) ) {
+			return null;
+		}
+		$antes = (float) $p->get_price();
+		$pct   = (float) $c->get_amount();
+		$ver   = function ( $n ) {
+			return '$' . number_format( $n, floor( $n ) === (float) $n ? 0 : 2, '.', ',' );
+		};
+		return $pct > 0 && $pct < 100 ? array( 'pct' => (float) $pct, 'antes' => $ver( $antes ), 'ahora' => $ver( round( $antes * ( 1 - $pct / 100 ), 2 ) ) ) : null;
+	}
+
 	// Despedida abierta: el video y, debajo, el enlace a la academia
 	function aei_reto_adios_html( $uid ) {
 		$h = '<div class="fila"><span class="num"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></span><span class="nom"><small>Video</small>Despedida de Leidy</span><span class="est">1:46</span></div>';
@@ -125,8 +145,15 @@ if ( ! function_exists( 'aei_reto_audios' ) ) {
 		if ( aei_reto_en_academia( $uid ) && ! user_can( $uid, 'manage_options' ) ) {
 			$h .= '<div class="aca"><p>Ya eres parte de Alma e Imagen · The Academy.</p><a class="btn" href="' . esc_url( get_permalink( 58 ) ) . '">Ir a mi curso</a></div>';
 		} else {
-			$cupon = AEI_RETO_CUPON ? '<p class="cup">Por terminar el reto: ' . esc_html( AEI_RETO_CUPON_TXT ) . ' con el código <b>' . esc_html( AEI_RETO_CUPON ) . '</b></p>' : '';
-			$h    .= '<div class="aca"><h3>Alma e Imagen · The Academy</h3><p>Un programa de crecimiento personal para mujeres que quieren sanar de adentro hacia afuera.</p>' . $cupon . '<a class="btn" href="' . esc_url( home_url( '/' ) ) . '">Conocer la academia</a></div>';
+			$d  = aei_reto_descuento();
+			$h .= '<div class="aca"><h3>Alma e Imagen · The Academy</h3><p>Un programa de crecimiento personal para mujeres que quieren sanar de adentro hacia afuera.</p>';
+			if ( $d ) {
+				$h .= '<p class="cup">Por terminar el reto tienes <b>' . esc_html( $d['pct'] ) . ' % de descuento</b>: ' . esc_html( $d['ahora'] ) . ' USD en vez de ' . esc_html( $d['antes'] ) . '.</p>';
+				$h .= '<div class="bot"><a class="btn" href="' . esc_url( add_query_arg( 'academia', '1', get_permalink( AEI_RETO_PAGINA ) ) ) . '">Inscribirme con el descuento</a><a class="btn borde" href="' . esc_url( home_url( '/' ) ) . '">Conocer la academia</a></div>';
+				$h .= '<p class="cod">Si prefieres inscribirte después, escribe el código <b>' . esc_html( AEI_RETO_CUPON ) . '</b> al pagar.</p></div>';
+			} else {
+				$h .= '<div class="bot"><a class="btn" href="' . esc_url( home_url( '/' ) ) . '">Conocer la academia</a></div></div>';
+			}
 		}
 		return $h;
 	}
@@ -176,12 +203,59 @@ add_filter( 'aei_volver', function ( $url ) {
 	return 0 === strpos( $url, (string) get_permalink( AEI_RETO_PAGINA ) ) ? remove_query_arg( 'comprar', $url ) : $url;
 } );
 
+// Sin cuenta no se puede abrir el reto: nadie llega a pagarlo como invitada
+add_action( 'template_redirect', function () {
+	if ( ! function_exists( 'WC' ) ) {
+		return;
+	}
+	if ( is_singular( 'product' ) && AEI_RETO_PRODUCTO === (int) get_queried_object_id() ) {
+		wp_safe_redirect( get_permalink( AEI_RETO_PAGINA ) );
+		exit;
+	}
+	if ( ! is_user_logged_in() && ( is_cart() || is_checkout() ) && ! is_wc_endpoint_url() && WC()->cart && WC()->cart->find_product_in_cart( WC()->cart->generate_cart_id( AEI_RETO_PRODUCTO ) ) ) {
+		wp_safe_redirect( add_query_arg( 'comprar', '1', get_permalink( AEI_RETO_PAGINA ) ) );
+		exit;
+	}
+}, 4 );
+
 // Página del reto: comprar o mostrar
 add_action( 'template_redirect', function () {
 	if ( ! is_page( AEI_RETO_PAGINA ) ) {
 		return;
 	}
 	$aqui = get_permalink( AEI_RETO_PAGINA );
+	if ( isset( $_GET['academia'] ) ) {
+		$uid   = get_current_user_id();
+		$total = count( aei_reto_audios() );
+		if ( ! $uid || ! aei_reto_acceso( $uid ) || ( ! current_user_can( 'manage_options' ) && ( ! $total || aei_reto_seguidos( $uid, $total ) < $total ) ) ) {
+			wp_safe_redirect( $aqui );
+			exit;
+		}
+		if ( aei_reto_en_academia( $uid ) && ! current_user_can( 'manage_options' ) ) {
+			wp_safe_redirect( get_permalink( 58 ) );
+			exit;
+		}
+		if ( function_exists( 'WC' ) && null === WC()->cart && function_exists( 'wc_load_cart' ) ) {
+			wc_load_cart();
+		}
+		if ( function_exists( 'WC' ) && WC()->cart ) {
+			$cart     = WC()->cart;
+			$mentoria = $cart->find_product_in_cart( $cart->generate_cart_id( 328 ) ); // incluye la academia
+			if ( $mentoria ) {
+				$cart->remove_cart_item( $mentoria );
+			}
+			if ( ! $cart->find_product_in_cart( $cart->generate_cart_id( 143 ) ) ) {
+				$cart->add_to_cart( 143 );
+			}
+			if ( aei_reto_descuento() && ! $cart->has_discount( AEI_RETO_CUPON ) ) {
+				$cart->apply_coupon( AEI_RETO_CUPON );
+			}
+			wp_safe_redirect( wc_get_checkout_url() );
+			exit;
+		}
+		wp_safe_redirect( home_url( '/' ) );
+		exit;
+	}
 	if ( isset( $_GET['comprar'] ) ) {
 		if ( ! is_user_logged_in() ) {
 			wp_safe_redirect( add_query_arg( 'redirect_to', rawurlencode( add_query_arg( 'comprar', '1', $aqui ) ), wp_registration_url() ) );
@@ -359,8 +433,13 @@ main.reto{max-width:780px}
 .aca h3{font-size:1.5rem}
 .aca p{margin-top:8px;color:var(--s);font-size:15px;max-width:36em}
 .aca .cup{color:var(--i)}
-.aca .cup b{letter-spacing:.08em;color:var(--a)}
+.aca .cup b{font-weight:600;color:var(--a)}
 .aca .btn{margin-top:18px}
+.bot{display:flex;flex-wrap:wrap;gap:0 12px}
+.btn.borde{background:none;color:var(--i);box-shadow:inset 0 0 0 1px var(--i)}
+.btn.borde:hover{background:var(--i);color:#fff}
+.aca .cod{margin-top:16px;font-size:13px;color:var(--m)}
+@media (max-width:520px){.bot .btn{width:100%;padding:0 16px}.bot .btn+.btn{margin-top:10px}}
 .tip{margin-top:18px;font-size:14px;color:var(--s);max-width:40em}
 .lista{list-style:none;margin:10px 0 0;padding:0}
 .lista .sem{padding:30px 0 10px;font-family:'Cormorant Garamond',Georgia,serif;font-size:1.45rem;line-height:1.2;border-bottom:1px solid var(--i)}
