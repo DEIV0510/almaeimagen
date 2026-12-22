@@ -5,6 +5,8 @@
  * por correo; al iniciar sesión pedía contraseña y las alumnas se perdían.
  * Ahora: la alumna elige su contraseña al registrarse, queda con la sesión iniciada y llega al curso para comprarlo.
  * No se le envía el correo de "crea tu contraseña" (sí el aviso al administrador).
+ * Además: quien llega desde un enlace propio (el reto, /inscribirme/…) vuelve ahí al entrar, aunque pase de
+ * «registrarse» a «acceder» o recupere la contraseña. Antes ese destino se perdía y terminaba en Mi cuenta.
  */
 
 // Campos de contraseña en el formulario de registro
@@ -47,6 +49,7 @@ add_action( 'login_form_register', function () {
 		wp_send_new_user_notifications( $user_id, 'admin' );
 		wp_set_current_user( $user_id );
 		wp_set_auth_cookie( $user_id, true, is_ssl() );
+		aei_volver_olvidar();
 	} );
 } );
 
@@ -58,6 +61,69 @@ add_filter( 'registration_redirect', function ( $to ) {
 	$curso = get_permalink( 58 );
 	return $curso ? $curso : home_url( '/courses/alma-e-imagen-the-academy/' );
 } );
+
+if ( ! function_exists( 'aei_volver_validar' ) ) {
+	// Solo páginas públicas de este sitio; vacío si no sirve como destino
+	function aei_volver_validar( $url ) {
+		$url = is_string( $url ) ? wp_validate_redirect( $url, '' ) : '';
+		if ( ! $url || 0 !== strpos( $url, home_url( '/' ) ) || 0 === strpos( $url, admin_url() ) || false !== strpos( $url, 'wp-login.php' ) ) {
+			return '';
+		}
+		return (string) apply_filters( 'aei_volver', $url );
+	}
+
+	// Destino que trae la pantalla de acceso, registro o contraseña olvidada
+	function aei_volver_pedido() {
+		return isset( $_REQUEST['redirect_to'] ) ? aei_volver_validar( wp_unslash( $_REQUEST['redirect_to'] ) ) : '';
+	}
+
+	function aei_volver_cookie( $valor, $hasta ) {
+		if ( ! headers_sent() ) {
+			setcookie( 'aei_volver', $valor, array( 'expires' => $hasta, 'path' => '/', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' ) );
+		}
+	}
+
+	function aei_volver_olvidar() {
+		if ( isset( $_COOKIE['aei_volver'] ) ) {
+			aei_volver_cookie( '', time() - DAY_IN_SECONDS );
+			unset( $_COOKIE['aei_volver'] );
+		}
+	}
+
+	// Al entrar sin destino: el que se guardó al llegar. $pedido = destino del formulario
+	function aei_volver_destino( $a, $pedido, $user ) {
+		if ( ! ( $user instanceof WP_User ) ) {
+			return $a;
+		}
+		$guardado = isset( $_COOKIE['aei_volver'] ) ? aei_volver_validar( wp_unslash( $_COOKIE['aei_volver'] ) ) : '';
+		aei_volver_olvidar();
+		return $guardado && ! aei_volver_validar( $pedido ) && ! user_can( $user, 'manage_options' ) ? $guardado : $a;
+	}
+}
+
+add_action( 'login_init', function () {
+	$v = aei_volver_pedido();
+	if ( $v && 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+		aei_volver_cookie( $v, time() + 2 * HOUR_IN_SECONDS );
+	}
+} );
+
+// Enlaces «Acceder» y «Registrarse» entre esas pantallas
+$aei_con_destino = function ( $url ) {
+	if ( 'wp-login.php' !== ( $GLOBALS['pagenow'] ?? '' ) || false !== strpos( $url, 'redirect_to=' ) ) {
+		return $url;
+	}
+	$v = aei_volver_pedido();
+	return $v ? add_query_arg( 'redirect_to', rawurlencode( $v ), $url ) : $url;
+};
+add_filter( 'login_url', $aei_con_destino, 20 );
+add_filter( 'register_url', $aei_con_destino, 20 );
+
+// Después del candado del curso (prioridad 99999), que decide cuando no hay destino
+add_filter( 'login_redirect', 'aei_volver_destino', 100000, 3 );
+add_filter( 'woocommerce_login_redirect', function ( $a, $user ) {
+	return aei_volver_destino( $a, isset( $_REQUEST['redirect_to'] ) ? wp_unslash( $_REQUEST['redirect_to'] ) : '', $user );
+}, 100000, 2 );
 
 // En el registro ya no aplica "recibirás confirmación por correo"
 add_action( 'login_head', function () {

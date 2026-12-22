@@ -9,6 +9,7 @@
  * Videos de Leidy: la bienvenida va fija arriba (en la venta y en el reto); la despedida es el último punto de la
  * lista y se abre al terminar el día 21, con el enlace a The Academy (y su descuento si AEI_RETO_CUPON tiene código).
  * Comprar: /reto-gratitud/?comprar=1 → registro (si no hay sesión) → finalizar compra con SOLO el reto en el carrito.
+ * Iniciar sesión desde aquí vuelve a esta misma página, ya con la sesión abierta, para comprar.
  * Administradora: ?vista=venta muestra la venta y ?vista=alumna el reto con candado.
  */
 
@@ -170,6 +171,11 @@ add_action( 'rest_api_init', function () {
 	) );
 } );
 
+// Quien entra con una cuenta que ya tenía vuelve a la página del reto, no directo al pago
+add_filter( 'aei_volver', function ( $url ) {
+	return 0 === strpos( $url, (string) get_permalink( AEI_RETO_PAGINA ) ) ? remove_query_arg( 'comprar', $url ) : $url;
+} );
+
 // Página del reto: comprar o mostrar
 add_action( 'template_redirect', function () {
 	if ( ! is_page( AEI_RETO_PAGINA ) ) {
@@ -201,9 +207,7 @@ add_action( 'template_redirect', function () {
 			}
 		}
 	}
-	if ( is_user_logged_in() ) {
-		nocache_headers();
-	}
+	nocache_headers(); // con y sin sesión es la misma dirección
 	status_header( 200 );
 	aei_reto_pintar( $aqui );
 	exit;
@@ -433,7 +437,7 @@ document.addEventListener('DOMContentLoaded',function(){ aeiVideos(); });
 		if ( $acceso ) {
 			aei_reto_pintar_reto( $uid, $admin && 'alumna' !== $vista, $lista, $diario, $portada );
 		} else {
-			aei_reto_pintar_venta( $lista, $portada, $comprar, wp_login_url( $comprar ), $precio, (bool) $uid );
+			aei_reto_pintar_venta( $lista, $portada, $comprar, $entrar, $precio, (bool) $uid );
 		}
 		?>
 <footer class="pie"><div class="w">
@@ -466,7 +470,7 @@ document.addEventListener('DOMContentLoaded',function(){ aeiVideos(); });
 		<p class="intro">Una práctica diseñada para transformar no solo lo que dices, sino el lente desde el cual miras tu vida y te miras a ti misma. Cada día, un audio breve y unas líneas en tu diario.</p>
 		<?php echo $boton; // phpcs:ignore ?>
 		<p class="nota">Pago único. Entras al reto apenas termines de pagar.</p>
-		<?php if ( ! $con_sesion ) : ?><p class="nota">¿Ya tienes cuenta en Alma e Imagen? <a href="<?php echo esc_url( $entrar_comprar ); ?>">Inicia sesión para comprar</a></p><?php endif; ?>
+		<?php if ( ! $con_sesion ) : ?><p class="nota">¿Ya tienes cuenta en Alma e Imagen? <a href="<?php echo esc_url( $entrar_comprar ); ?>">Inicia sesión para comprar</a></p><?php else : ?><p class="nota">Ya iniciaste sesión: al comprar pasas directo al pago.</p><?php endif; ?>
 	</div>
 </div></section>
 
