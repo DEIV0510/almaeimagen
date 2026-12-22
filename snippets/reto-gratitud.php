@@ -6,6 +6,8 @@
  * - Reto: para quien lo compró (o alumna de The Academy, o administradora) los 22 audios de la clase 295
  *   (bienvenida + 21 días) que se abren uno tras otro: al escuchar el 85 % de un audio se abre el siguiente.
  * Los audios se leen de la clase 295, así una corrección en la clase vale también aquí.
+ * Videos de Leidy: la bienvenida va fija arriba (en la venta y en el reto); la despedida es el último punto de la
+ * lista y se abre al terminar el día 21, con el enlace a The Academy (y su descuento si AEI_RETO_CUPON tiene código).
  * Comprar: /reto-gratitud/?comprar=1 → registro (si no hay sesión) → finalizar compra con SOLO el reto en el carrito.
  * Administradora: ?vista=venta muestra la venta y ?vista=alumna el reto con candado.
  */
@@ -16,6 +18,12 @@ if ( ! defined( 'AEI_RETO_PAGINA' ) ) {
 	define( 'AEI_RETO_CLASE', 295 );
 	define( 'AEI_RETO_DIARIO', 320 );
 	define( 'AEI_RETO_PORTADA', 351 );
+	define( 'AEI_RETO_V_HOLA', 357 );
+	define( 'AEI_RETO_V_HOLA_IMG', 355 );
+	define( 'AEI_RETO_V_ADIOS', 358 );
+	define( 'AEI_RETO_V_ADIOS_IMG', 356 );
+	define( 'AEI_RETO_CUPON', '' );       // código para quien termina el reto; vacío = solo el enlace
+	define( 'AEI_RETO_CUPON_TXT', '' );   // p. ej. «20 % de descuento»
 }
 
 if ( ! function_exists( 'aei_reto_audios' ) ) {
@@ -93,6 +101,35 @@ if ( ! function_exists( 'aei_reto_audios' ) ) {
 		return $n;
 	}
 
+	function aei_reto_en_academia( $uid ) {
+		try {
+			return $uid && function_exists( 'tutor_utils' ) && (bool) tutor_utils()->is_enrolled( 58, $uid );
+		} catch ( \Throwable $e ) {
+			return false;
+		}
+	}
+
+	function aei_reto_video( $video, $img, $etiqueta, $dur ) {
+		$src = wp_get_attachment_url( $video );
+		if ( ! $src ) {
+			return '';
+		}
+		return '<div class="vid" data-dur="' . esc_attr( $dur ) . '"><video controls playsinline preload="none" width="1920" height="1080" poster="' . esc_url( (string) wp_get_attachment_url( $img ) ) . '" src="' . esc_url( $src ) . '" aria-label="' . esc_attr( $etiqueta ) . '"></video></div>';
+	}
+
+	// Despedida abierta: el video y, debajo, el enlace a la academia
+	function aei_reto_adios_html( $uid ) {
+		$h = '<div class="fila"><span class="num"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></span><span class="nom"><small>Video</small>Despedida de Leidy</span><span class="est">1:46</span></div>';
+		$h .= aei_reto_video( AEI_RETO_V_ADIOS, AEI_RETO_V_ADIOS_IMG, 'Despedida del reto, con Leidy Sepúlveda', '1:46' );
+		if ( aei_reto_en_academia( $uid ) && ! user_can( $uid, 'manage_options' ) ) {
+			$h .= '<div class="aca"><p>Ya eres parte de Alma e Imagen · The Academy.</p><a class="btn" href="' . esc_url( get_permalink( 58 ) ) . '">Ir a mi curso</a></div>';
+		} else {
+			$cupon = AEI_RETO_CUPON ? '<p class="cup">Por terminar el reto: ' . esc_html( AEI_RETO_CUPON_TXT ) . ' con el código <b>' . esc_html( AEI_RETO_CUPON ) . '</b></p>' : '';
+			$h    .= '<div class="aca"><h3>Alma e Imagen · The Academy</h3><p>Un programa de crecimiento personal para mujeres que quieren sanar de adentro hacia afuera.</p>' . $cupon . '<a class="btn" href="' . esc_url( home_url( '/' ) ) . '">Conocer la academia</a></div>';
+		}
+		return $h;
+	}
+
 	function aei_reto_hora( $s ) {
 		$s = max( 0, (int) $s );
 		return $s ? floor( $s / 60 ) . ':' . str_pad( (string) ( $s % 60 ), 2, '0', STR_PAD_LEFT ) : '';
@@ -127,6 +164,7 @@ add_action( 'rest_api_init', function () {
 				'seguidos'  => $n,
 				'total'     => $total,
 				'siguiente' => $n < $total ? array( 'i' => $n, 'src' => $lista[ $n ]['src'] ) : null,
+				'adios'     => $total && $n >= $total ? aei_reto_adios_html( $uid ) : null,
 			);
 		},
 	) );
@@ -204,7 +242,7 @@ if ( ! function_exists( 'aei_reto_pintar' ) ) {
 <meta property="og:description" content="<?php echo esc_attr( $desc ); ?>">
 <meta property="og:url" content="<?php echo esc_url( $aqui ); ?>">
 <?php if ( $portada ) : ?><meta property="og:image" content="<?php echo esc_url( wp_get_attachment_url( AEI_RETO_PORTADA ) ); ?>"><?php endif; ?>
-<?php if ( $acceso ) : ?><meta name="robots" content="noindex"><?php endif; ?>
+<?php if ( $acceso ) : ?><meta name="robots" content="noindex"><?php else : ?><link rel="preload" as="image" href="<?php echo esc_url( (string) wp_get_attachment_url( AEI_RETO_V_HOLA_IMG ) ); ?>" fetchpriority="high"><?php endif; ?>
 <link rel="icon" href="<?php echo esc_url( $ico . 'favicon.ico' ); ?>" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="<?php echo esc_url( $ico . 'favicon-32.png' ); ?>">
 <link rel="apple-touch-icon" href="<?php echo esc_url( $ico . 'apple-touch-icon.png' ); ?>">
@@ -232,15 +270,25 @@ p{margin:0}
 .top a.ent:hover{color:var(--a);border-color:var(--a)}
 /* venta */
 .hero{background:#fff;border-bottom:1px solid var(--l)}
-.hero .w{display:grid;gap:40px;padding-top:48px;padding-bottom:56px;align-items:center}
-.hero h1{font-size:clamp(2.6rem,7vw,4.2rem);margin-top:14px}
+.hero .w{display:grid;gap:24px;padding-top:36px;padding-bottom:52px}
+.hero h1{font-size:clamp(2.6rem,5.4vw,3.7rem);margin-top:12px}
 .lema{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:1.5rem;color:var(--a);margin-top:10px}
-.intro{margin-top:18px;color:var(--s);max-width:34em}
-.compra{display:flex;flex-wrap:wrap;align-items:center;gap:18px 22px;margin-top:30px}
+.intro{color:var(--s);max-width:34em}
+.compra{display:flex;flex-wrap:wrap;align-items:center;gap:18px 22px;margin-top:26px}
+.vid{position:relative;background:#1A0F16;aspect-ratio:16/9;overflow:hidden}
+.vid video{display:block;width:100%;height:100%;object-fit:cover}
+.vid.quieto{cursor:pointer}
+.v-play{position:absolute;left:0;bottom:0;height:48px;border:0;border-radius:0;background:#fff;color:var(--i);display:flex;align-items:center;gap:8px;cursor:pointer;padding:0 16px 0 12px;font:600 13px/1 Montserrat,sans-serif;font-variant-numeric:tabular-nums;transition:background .2s,color .2s}
+.v-play svg{width:22px;height:22px;color:var(--a)}
+.vid.quieto:hover .v-play{background:var(--a);color:#fff}
+.vid.quieto:hover .v-play svg{color:#fff}
+.v-play:focus-visible{outline:2px solid var(--a);outline-offset:-4px}
+@media (min-width:760px){.v-play{height:56px;padding:0 22px 0 16px;font-size:14px}}
 .precio{font-family:'Cormorant Garamond',Georgia,serif;font-size:2.4rem;font-weight:500;line-height:1}
 .precio small{font:500 12px Montserrat,sans-serif;letter-spacing:.12em;color:var(--m);margin-left:6px}
 .nota{margin-top:14px;font-size:13px;color:var(--m)}
 .nota a{color:var(--s)}
+.recibe{display:grid;gap:34px}
 .portada{background:var(--r);padding:22px;justify-self:center;width:100%;max-width:300px}
 .portada img{width:100%;box-shadow:0 24px 48px -24px rgba(42,22,34,.45)}
 .sec{padding:64px 0;border-bottom:1px solid var(--l)}
@@ -300,6 +348,15 @@ main.reto{max-width:780px}
 .diario small{display:block;font-size:12px;color:var(--m);margin-top:3px}
 .diario span.d{font-size:13px;font-weight:600;color:var(--a)}
 .diario:hover{border-color:var(--a)}
+.panel .vid{margin-top:26px}
+.it .vid{margin-top:16px}
+.num svg{width:20px;height:20px;display:block}
+.aca{margin-top:22px;padding-top:20px;border-top:1px solid var(--l)}
+.aca h3{font-size:1.5rem}
+.aca p{margin-top:8px;color:var(--s);font-size:15px;max-width:36em}
+.aca .cup{color:var(--i)}
+.aca .cup b{letter-spacing:.08em;color:var(--a)}
+.aca .btn{margin-top:18px}
 .tip{margin-top:18px;font-size:14px;color:var(--s);max-width:40em}
 .lista{list-style:none;margin:10px 0 0;padding:0}
 .lista .sem{padding:30px 0 10px;font-family:'Cormorant Garamond',Georgia,serif;font-size:1.45rem;line-height:1.2;border-bottom:1px solid var(--i)}
@@ -333,13 +390,17 @@ main.reto{max-width:780px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;background:var(--i);color:#fff;padding:13px 20px;font-size:14px;transition:.3s;z-index:9;max-width:calc(100% - 32px);text-align:center;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 @media (min-width:760px){
- .hero .w{grid-template-columns:1.1fr .9fr;gap:56px;padding-top:72px;padding-bottom:80px}
+ .hero .w{grid-template-columns:.8fr 1.2fr;grid-template-rows:auto auto;gap:22px 52px;padding-top:64px;padding-bottom:72px}
+ .hero .cab{align-self:end}
+ .hero .vid{grid-column:2;grid-row:1 / 3;align-self:center}
+ .hero .cue{align-self:start}
+ .recibe{grid-template-columns:1fr 340px;gap:64px;align-items:center}
  .sec{padding:88px 0}
  .pasos{grid-template-columns:repeat(3,1fr);gap:30px}
  .semanas{grid-template-columns:repeat(3,1fr);gap:28px}
  .leidy .w{grid-template-columns:340px 1fr;gap:56px}
  .fin .op{grid-template-columns:1fr 1fr}
- .portada{max-width:420px;padding:28px}
+ .portada{max-width:340px;padding:28px}
  .panel{padding-top:56px}
  .it.is-actual{margin:0 -26px;padding:20px 26px}
 }
@@ -347,6 +408,19 @@ main.reto{max-width:780px}
 </style>
 </head>
 <body>
+<script>
+function aeiVideos(en){
+	[].forEach.call((en||document).querySelectorAll('.vid'),function(c){
+		var v=c.querySelector('video'); if(!v||c.querySelector('.v-play')){ return; }
+		var b=document.createElement('button'); b.type='button'; b.className='v-play'; b.setAttribute('aria-label','Reproducir: '+(v.getAttribute('aria-label')||'video'));
+		b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span>'+(c.getAttribute('data-dur')||'Ver')+'</span>';
+		v.controls=false; c.appendChild(b); c.classList.add('quieto');
+		c.addEventListener('click',function(e){ if(!c.classList.contains('quieto')){ return; } e.preventDefault(); var p=v.play(); if(p&&p.catch){ p.catch(function(){ v.controls=true; }); } });
+		v.addEventListener('play',function(){ v.controls=true; c.classList.remove('quieto'); if(b.parentNode){ b.parentNode.removeChild(b); } });
+	});
+}
+document.addEventListener('DOMContentLoaded',function(){ aeiVideos(); });
+</script>
 <header class="top"><div class="w">
 	<a href="<?php echo esc_url( home_url( '/' ) ); ?>"><img src="<?php echo esc_url( $logo ); ?>" width="395" height="180" alt="Alma e Imagen · The Academy · by Leidy Sepúlveda"></a>
 	<?php if ( $acceso || $uid ) : ?>
@@ -382,27 +456,32 @@ main.reto{max-width:780px}
 		?>
 <main>
 <section class="hero"><div class="w">
-	<div>
+	<div class="cab">
 		<p class="k">Alma e Imagen · Leidy Sepúlveda</p>
 		<h1>Reto de 21 días de gratitud</h1>
 		<p class="lema">Mira distinto, vive agradecida.</p>
+	</div>
+	<?php echo aei_reto_video( AEI_RETO_V_HOLA, AEI_RETO_V_HOLA_IMG, 'Bienvenida al reto, con Leidy Sepúlveda', '2:08' ); // phpcs:ignore ?>
+	<div class="cue">
 		<p class="intro">Una práctica diseñada para transformar no solo lo que dices, sino el lente desde el cual miras tu vida y te miras a ti misma. Cada día, un audio breve y unas líneas en tu diario.</p>
 		<?php echo $boton; // phpcs:ignore ?>
 		<p class="nota">Pago único. Entras al reto apenas termines de pagar.</p>
 		<?php if ( ! $con_sesion ) : ?><p class="nota">¿Ya tienes cuenta en Alma e Imagen? <a href="<?php echo esc_url( $entrar_comprar ); ?>">Inicia sesión para comprar</a></p><?php endif; ?>
 	</div>
-	<?php if ( $portada ) : ?><figure class="portada" style="margin:0"><img src="<?php echo esc_url( $portada ); ?>" width="791" height="1024" alt="Portada del Diario de gratitud, Reto de 21 días" fetchpriority="high"></figure><?php endif; ?>
 </div></section>
 
 <section class="sec"><div class="w">
 	<p class="k">Qué recibes</p>
 	<h2>Todo para vivir los 21 días</h2>
+	<div class="recibe">
 	<ul class="incluye">
 		<li><b>22</b><h3>Audios guiados por Leidy</h3><p>Una bienvenida y un audio para cada día, de menos de 4 minutos.</p></li>
 		<li><b>35</b><h3>Páginas del Diario de gratitud</h3><p>En PDF: tu punto de partida, una hoja de trabajo para cada día y páginas de diario libre.</p></li>
 		<li><b>1</b><h3>Día a la vez</h3><p>Cuando terminas un audio se abre el siguiente. Así el reto se vive en orden y sin prisa.</p></li>
 		<li><b>2</b><h3>Formas de escuchar</h3><p>Aquí mismo desde tu celular, o descargando cada audio que ya se abrió.</p></li>
 	</ul>
+	<?php if ( $portada ) : ?><figure class="portada" style="margin:0"><img src="<?php echo esc_url( $portada ); ?>" width="791" height="1024" alt="Portada del Diario de gratitud, Reto de 21 días" loading="lazy"></figure><?php endif; ?>
+	</div>
 </div></section>
 
 <section class="sec blanca"><div class="w txt">
@@ -500,6 +579,7 @@ main.reto{max-width:780px}
 		<p class="k"><?php echo $nombre ? esc_html( 'Hola, ' . $nombre ) : 'Tu reto'; ?></p>
 		<h1>Reto de 21 días de gratitud</h1>
 		<div class="avance"><div><span>Tu avance</span><span id="r-cuenta"><?php echo (int) $listos . ' de ' . (int) $total; ?></span></div><div class="barra"><i id="r-barra" style="width:<?php echo $total ? round( $listos / $total * 100 ) : 0; ?>%"></i></div></div>
+		<?php echo aei_reto_video( AEI_RETO_V_HOLA, AEI_RETO_V_HOLA_IMG, 'Bienvenida al reto, con Leidy Sepúlveda', '2:08' ); // phpcs:ignore ?>
 		<?php if ( $diario ) : ?>
 		<a class="diario" href="<?php echo esc_url( $diario ); ?>" download target="_blank" rel="noopener">
 			<?php if ( $portada ) : ?><img src="<?php echo esc_url( $portada ); ?>" width="64" height="83" alt=""><?php endif; ?>
@@ -537,6 +617,14 @@ main.reto{max-width:780px}
 				<?php if ( ! $abierto ) : ?><p class="cerr">Se abre cuando termines el audio anterior.</p><?php endif; ?>
 			</li>
 		<?php endforeach; ?>
+		<?php if ( $todo_abierto || ( $total && $listos >= $total ) ) : ?>
+			<li class="it is-actual" id="r-adios"><?php echo aei_reto_adios_html( $uid ); // phpcs:ignore ?></li>
+		<?php else : ?>
+			<li class="it is-cerrado" id="r-adios">
+				<div class="fila"><span class="num"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></span><span class="nom"><small>Video</small>Despedida de Leidy</span><span class="est">Cerrado</span></div>
+				<p class="cerr">Se abre cuando termines el día 21.</p>
+			</li>
+		<?php endif; ?>
 	</ol>
 	<section class="fin" id="r-fin"<?php echo $listos >= $total && $total ? '' : ' hidden'; ?>>
 		<p class="k">Completaste el reto</p>
@@ -589,6 +677,8 @@ main.reto{max-width:780px}
 					toast('Se abrió '+(et?et.toLowerCase()+': ':'')+t.textContent);
 				}
 			}else{
+				var ad=document.getElementById('r-adios');
+				if(ad&&j.adios&&!q(ad,'video')){ ad.innerHTML=j.adios; ad.classList.remove('is-cerrado'); ad.classList.add('is-actual'); aeiVideos(ad); }
 				var f=document.getElementById('r-fin'); if(f){ f.hidden=false; }
 				toast('Completaste el reto');
 			}
@@ -607,6 +697,8 @@ main.reto{max-width:780px}
 			var r=pi.getBoundingClientRect(); A.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*A.duration; ultimo=A.currentTime;
 		}
 	});
+	A.addEventListener('play',function(){ var v=document.querySelectorAll('video'); for(var i=0;i<v.length;i++){ v[i].pause(); } });
+	document.addEventListener('play',function(e){ if(e.target.tagName==='VIDEO'){ A.pause(); } },true);
 	A.addEventListener('play',botones); A.addEventListener('pause',botones);
 	A.addEventListener('timeupdate',function(){
 		if(!actual){ return; }
@@ -619,7 +711,7 @@ main.reto{max-width:780px}
 	A.addEventListener('ended',function(){ terminar(actual); botones(); });
 	var items=lista.querySelectorAll('.it[data-src]'); for(var i=0;i<items.length;i++){ montar(items[i]); }
 	[].forEach.call(lista.querySelectorAll('.it[data-src][data-dur="0"]'),function(li){ var m=new Audio(); m.preload='metadata'; m.addEventListener('loadedmetadata',function(){ if(!isFinite(m.duration)){ return; } li.setAttribute('data-dur',Math.round(m.duration)); var e=q(li,'.est'); if(e&&!li.classList.contains('is-hecho')){ e.textContent=hora(m.duration); } var ti=q(li,'.tiempo'); if(ti&&li!==actual){ ti.textContent='0:00 / '+hora(m.duration); } }); m.src=li.getAttribute('data-src'); });
-	var sig=lista.querySelector('.it.is-actual'); if(sig&&sig.getAttribute('data-i')!=='0'&&location.hash===''){ setTimeout(function(){ sig.scrollIntoView({block:'center'}); },200); }
+	var sig=lista.querySelector('.it.is-actual[data-i]')||(lista.querySelector('.it.is-abierto')?null:lista.querySelector('.it.is-actual')); if(sig&&sig.getAttribute('data-i')!=='0'&&location.hash===''){ setTimeout(function(){ sig.scrollIntoView({block:'center'}); },200); }
 })();
 </script>
 		<?php
